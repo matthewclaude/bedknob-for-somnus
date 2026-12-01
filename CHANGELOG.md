@@ -22,6 +22,20 @@ Add the new section in the same commit that bumps `PROJECT_VER`.
 Releases marked **(beta)** are prereleases, visible only to dials with
 "Beta builds" turned on.
 
+## 1.0.5-beta.1 — 2026-12-01 (beta)
+
+Switching Settings › Bed Mode to Dual Sides now asks you to confirm first.
+Dual Sides must match the pad's setting in the Somnus app: on a pad set to
+one zone, changing side 2 can switch both sides. Confirm saves it, and
+Cancel keeps One Bed. Switching back to One Bed saves at once, as before.
+
+When the pad reports an error, the dial face now shows a small "Pad error"
+note under the power button. It goes away when the pad clears the error.
+The rest of the face keeps working as normal.
+
+If you set your pad up on a port other than 8080, the dial now looks for
+it on that port when it has to find the pad again, and keeps that port.
+
 ## 1.0.4 — 2026-10-10
 
 This release brings everything from the 1.0.3 and 1.0.4 betas to dials
