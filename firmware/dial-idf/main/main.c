@@ -419,7 +419,7 @@ static screen_id_t nav_policy(const app_state_t *st, void **arg)
                 cur == SCR_BRIGHTNESS_MENU || cur == SCR_BRIGHTNESS ||
                 cur == SCR_ADJUST_MODE ||
                 cur == SCR_PAD_ADDRESS || cur == SCR_TIMEZONE ||
-                cur == SCR_STANDBY_FACE ||
+                cur == SCR_STANDBY_FACE || cur == SCR_BED_MODE_CONFIRM ||
                 cur == SCR_NIGHT_MODE || cur == SCR_NIGHT_FACE) return cur;
             *arg = (void *)(uintptr_t)st->ui_zone;
             return dial_power_level() == DPWR_STANDBY ? standby_screen(st) : SCR_DIAL;
@@ -444,6 +444,7 @@ static screen_id_t nav_policy(const app_state_t *st, void **arg)
                 cur == SCR_BRIGHTNESS_MENU || cur == SCR_UPDATE ||
                 cur == SCR_PAD_ADDRESS || cur == SCR_TIMEZONE ||
                 cur == SCR_ADJUST_MODE || cur == SCR_STANDBY_FACE ||
+                cur == SCR_BED_MODE_CONFIRM ||
                 cur == SCR_NIGHT_MODE || cur == SCR_NIGHT_FACE)
                 return cur;
         }
@@ -721,6 +722,15 @@ static bool somnus_refresh_state(void)
         d.zones[z].water_low = side->water_low;
     }
     d.system_error = s.system_error;
+    // Log the pad's fatal-error flag on a change only, not every poll
+    // (docs/REPORT-local-api-audit.md M5). The worker task is the only
+    // caller, so a plain static is safe.
+    static bool s_logged_system_error;
+    if (d.system_error != s_logged_system_error) {
+        s_logged_system_error = d.system_error;
+        if (d.system_error) ESP_LOGW(TAG, "pad reports error: true (fatal error flag set)");
+        else                ESP_LOGI(TAG, "pad error flag cleared");
+    }
 
     for (int z = 0; z < ZONE_COUNT; z++)
         if (d.present[z])

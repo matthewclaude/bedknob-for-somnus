@@ -4,7 +4,8 @@
 
 /*
  * dial_somnus — replacement for dial_mcp, talking directly to a Somnus Pad's
- * own local HTTP API (see the official local_api-2.yml spec, v0.2.0, and
+ * own local HTTP API (see the official spec, Somnus Pad Local HTTP API
+ * v0.1.0 Beta, https://somnuslab.com/docs/local-api, read 2026-12-01; and
  * somnus_bed.py / bed_web_app.py in the reference Python project this was
  * ported from).
  *
@@ -12,8 +13,12 @@
  * JSON REST API on the local network (default 192.168.1.100:8080):
  *
  *   GET  /api/state      -> current state for both sides
- *   POST /api/power      -> {"side0": {"is_on": true}, "side1": {...}}
- *   POST /api/target_t   -> {"side0": {"target_t": 20.0}, "side1": {...}}
+ *   POST /api/power      -> {"side0": {"is_on": true}}
+ *   POST /api/target_t   -> {"side0": {"target_t": 20.0}}
+ *
+ * This firmware always sends exactly one side per POST (a side1 write is
+ * {"side1": {...}} on its own). side1 is never sent in One Bed mode; see
+ * the single-zone note below.
  *
  * Deliberately talks to the PAD directly, not through bed_web_app.py's Flask
  * layer — the dial must keep working even if the Mac/NAS running that Flask

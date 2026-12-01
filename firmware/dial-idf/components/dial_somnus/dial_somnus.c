@@ -121,11 +121,11 @@ static bool do_request(const char *path, esp_http_client_method_t method,
         return false;
     }
     if (status < 200 || status >= 300) {
-        // Spec: 400 for bad request, 500 for internal server error, both
-        // carry an ErrorResponse body ({"error": "..."}) we could surface
-        // here if we wanted the exact pad-side message; for now we just
-        // report the status code, which is enough to distinguish "pad is
-        // unreachable" from "pad rejected this specific request".
+        // Spec: 400 for a missing/wrong field, 500 for an internal server
+        // error; the error body format is not specified, so the body is
+        // discarded and only the status code is reported, which is enough
+        // to distinguish "pad is unreachable" from "pad rejected this
+        // specific request".
         set_error("pad returned HTTP %d", status);
         free(acc.buf);
         return false;

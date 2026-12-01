@@ -362,6 +362,25 @@ static void scenario_dial_update(void)
     snapshot("dial-update");
 }
 
+// The Home face while the pad's /api/state reports "error": true
+// (docs/REPORT-local-api-audit.md M5): the small "Pad error" caption in the
+// OTA notice slot under the power disc, warning ink, nothing else on the
+// face changed. Same zone and arg as scenario_dial/scenario_dial_update, so
+// the router keeps the screen and the generation bump re-renders it.
+// system_error is cleared again afterwards: apply_baseline() doesn't touch it.
+static void scenario_dial_pad_error(void)
+{
+    apply_baseline();
+    app_state_t *st = sim_state_ptr();
+    st->system_error = true;
+    st->generation++;
+    ui_router_go(SCR_DIAL, (void *)(uintptr_t)ZONE_B, LV_SCR_LOAD_ANIM_NONE);
+    pump_ms(600);
+    snapshot("dial-pad-error");
+    st->system_error = false;
+    st->generation++;
+}
+
 // The Home face in RELATIVE scale. Deliberately a POSITIVE, OFF-GRID setpoint:
 // 300dc (30.0°C), which is level +3 (1.0°C per level, level 0 = 27.0°C,
 // commit 018d8f6) — so the
@@ -688,6 +707,18 @@ static void scenario_settings_pad(void)
     pump_ms(300);
     pump_until_idle(800);
     snapshot("settings-pad");
+}
+
+// The "Dual sides?" confirmation Settings > Bed Mode raises before saving
+// Dual Sides (scr_bed_mode_confirm.c, docs/REPORT-local-api-audit.md M2).
+// Navigated to directly, as scenario_update_prompt does for its sheet.
+static void scenario_bed_mode_confirm(void)
+{
+    apply_baseline();
+    ui_router_go(SCR_BED_MODE_CONFIRM, NULL, LV_SCR_LOAD_ANIM_NONE);
+    pump_ms(300);
+    pump_until_idle(800);
+    snapshot("bed-mode-confirm");
 }
 
 // Settings' Timezone row showing a RAW IANA name rather than a curated
@@ -1153,6 +1184,7 @@ int main(void)
     scenario_connecting();
     scenario_dial();
     scenario_dial_update();
+    scenario_dial_pad_error();
     scenario_dial_relative();
     scenario_dial_celsius();
     scenario_dial_relative_max();
@@ -1166,6 +1198,7 @@ int main(void)
     scenario_update_failed();
     scenario_settings();
     scenario_settings_pad();
+    scenario_bed_mode_confirm();
     scenario_settings_timezone_raw();
     scenario_timezone();
     scenario_night_mode();

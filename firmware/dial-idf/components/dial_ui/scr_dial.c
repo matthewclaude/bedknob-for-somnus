@@ -806,12 +806,30 @@ static void apply_palette_and_state(const app_state_t *st)
     // published — needs a manual "Check for updates" tap inside the ~30s
     // confirm window to even reach; the ~24h-uptime auto-checker in main.c
     // can't land there) — it's the more time-critical of the two.
+    //
+    // Third state, "Pad error" (docs/REPORT-local-api-audit.md M5): the
+    // pad's /api/state reports "error": true (the spec's fatal-error flag).
+    // Same small Mont 12 caption, never a takeover: the face stays fully
+    // usable. warning ink (the palette's faults-only token), dropped to
+    // LV_OPA_40 at night like the stale dot's night-quiet rule. It ranks
+    // under "Finalizing update..." (gone within ~30 s of boot) and above
+    // "Update available", which Menu > Update still shows. Not tappable:
+    // the dial has nothing to offer about it. Clears when a poll reports
+    // the flag false.
     lv_obj_set_style_text_color(s_ota_lbl, pal->ink_secondary, 0);
+    lv_obj_set_style_text_opa(s_ota_lbl, LV_OPA_COVER, 0);
     bool ota_finalizing = st->ota.pending_verify;
-    bool ota_avail_notice = !ota_finalizing &&
+    bool pad_error = !ota_finalizing && st->system_error;
+    bool ota_avail_notice = !ota_finalizing && !pad_error &&
                              (dial_ota_status_t)st->ota.status == OTA_AVAILABLE && !night;
     if (ota_finalizing) {
         lv_label_set_text(s_ota_lbl, "Finalizing update...");
+        lv_obj_clear_flag(s_ota_lbl, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_clear_flag(s_ota_lbl, LV_OBJ_FLAG_HIDDEN);
+    } else if (pad_error) {
+        lv_label_set_text(s_ota_lbl, "Pad error");
+        lv_obj_set_style_text_color(s_ota_lbl, pal->warning, 0);
+        lv_obj_set_style_text_opa(s_ota_lbl, night ? LV_OPA_40 : LV_OPA_COVER, 0);
         lv_obj_clear_flag(s_ota_lbl, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_clear_flag(s_ota_lbl, LV_OBJ_FLAG_HIDDEN);
     } else if (ota_avail_notice) {

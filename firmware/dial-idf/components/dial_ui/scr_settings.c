@@ -388,11 +388,21 @@ static void row_pad_address_cb(lv_event_t *e)
 // plain in-place toggle, same idiom as Scale/Units above, not a sub-screen:
 // it's one binary choice with no further explanation needed the way
 // Adjustment mode's two options do.
+//
+// One Bed -> Dual Sides is not saved here: it opens SCR_BED_MODE_CONFIRM
+// (scr_bed_mode_confirm.c), which saves only on Confirm. The API cannot tell
+// the dial the pad's zone mode, and a side1 write to a single-zone pad can
+// switch both sides (docs/REPORT-local-api-audit.md M2). Dual Sides -> One
+// Bed is the safe direction and saves at once, as before.
 static void row_bed_mode_cb(lv_event_t *e)
 {
     (void)e;
     bool next_single = !dial_state_get_zone_mode();
     dial_haptics_play(HAPTIC_TICK);
+    if (!next_single) {
+        ui_router_go(SCR_BED_MODE_CONFIRM, NULL, LV_SCR_LOAD_ANIM_MOVE_LEFT);
+        return;
+    }
     dial_state_set_zone_mode(next_single);
     // Applied live, not on next boot: dial_somnus_set_zone_mode() must run on
     // the worker task, never here (dial_somnus.h's threading contract), so

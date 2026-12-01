@@ -47,9 +47,10 @@ void dial_pad_discovery_mark_attempted(void);
 // by trusting a 200 alone.
 //
 // `failed_url` is the address that just failed to connect (the caller's
-// current dial_state_get_pad_url() value) -- used only to seed the
-// persisted-address-neighborhood tier; not otherwise touched or persisted
-// by this call. On a match, writes "http://<ip>:8080" into `out_url`
+// current dial_state_get_pad_url() value) -- used to seed the
+// persisted-address-neighborhood tier and to pick the port probed (its own
+// port, or 8080 when it has none); not otherwise touched or persisted by
+// this call. On a match, writes "http://<ip>:<that port>" into `out_url`
 // (must be at least DIAL_PAD_URL_MAX_LEN+1 bytes) and returns true. Blocks
 // the calling task for the duration of the scan -- seconds in the common
 // case, up to ~57.6s worst case on a /24 if nothing is found by either pass

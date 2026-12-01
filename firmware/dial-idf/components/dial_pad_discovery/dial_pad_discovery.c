@@ -18,7 +18,7 @@ static const char *TAG = "pad_discovery";
  * All four of these are the spec's own, measured/derived numbers -- see
  * that doc for the reasoning, not repeated here as bare constants.
  */
-#define PROBE_PORT           8080
+#define PROBE_PORT           8080   // fallback only: see probe_port_from_url
 #define CONCURRENCY          4      // sockets: worst-case budget is 8 free
                                      // of CONFIG_LWIP_MAX_SOCKETS=10; this
                                      // leaves real margin, not the whole
@@ -35,6 +35,10 @@ static const char *TAG = "pad_discovery";
 
 static bool s_ever_attempted;
 static int64_t s_last_attempt_us;
+// Port this scan probes, set once at the top of dial_pad_discovery_scan()
+// before any probe task starts and only read after that (one scan at a
+// time, same as s_candidates there).
+static int s_probe_port = PROBE_PORT;
 
 /* ---- scan-time log quieting ---------------------------------------------
  * A per-host probe failing is the normal outcome of a subnet sweep (~250 of
@@ -225,11 +229,32 @@ static bool parse_ipv4_from_url(const char *url, uint32_t *out_ip)
     return true;
 }
 
+// The port of the user's last configured pad URL ("http://host:port[/...]",
+// IPv4 or hostname), or PROBE_PORT when that URL has no port or doesn't
+// parse. The Local API's port is configurable on the pad
+// (docs/REPORT-local-api-audit.md M3), so a pad the user set up on another
+// port is scanned for on that port, not on 8080.
+static int probe_port_from_url(const char *url)
+{
+    if (!url || strncmp(url, "http://", 7) != 0) return PROBE_PORT;
+    const char *host = url + 7;
+    size_t host_len = strcspn(host, "/");
+    const char *colon = memchr(host, ':', host_len);
+    if (!colon) return PROBE_PORT;
+    int port = 0;
+    for (const char *p = colon + 1; p < host + host_len; p++) {
+        if (*p < '0' || *p > '9') return PROBE_PORT;
+        port = port * 10 + (*p - '0');
+        if (port > 65535) return PROBE_PORT;
+    }
+    return port > 0 ? port : PROBE_PORT;
+}
+
 static void format_url(uint32_t ip, char *out, size_t sz)
 {
     snprintf(out, sz, "http://%u.%u.%u.%u:%d",
              (unsigned)(ip >> 24) & 0xFF, (unsigned)(ip >> 16) & 0xFF,
-             (unsigned)(ip >> 8) & 0xFF, (unsigned)ip & 0xFF, PROBE_PORT);
+             (unsigned)(ip >> 8) & 0xFF, (unsigned)ip & 0xFF, s_probe_port);
 }
 
 /* ---- validation: decode the JSON shape, never trust a 200 --------------
@@ -287,7 +312,7 @@ static bool probe_one(uint32_t ip, int timeout_ms)
     char url[48];
     snprintf(url, sizeof(url), "http://%u.%u.%u.%u:%d/api/state",
              (unsigned)(ip >> 24) & 0xFF, (unsigned)(ip >> 16) & 0xFF,
-             (unsigned)(ip >> 8) & 0xFF, (unsigned)ip & 0xFF, PROBE_PORT);
+             (unsigned)(ip >> 8) & 0xFF, (unsigned)ip & 0xFF, s_probe_port);
 
     probe_accum_t acc = { .len = 0 };
     acc.buf[0] = '\0';
@@ -434,6 +459,8 @@ bool dial_pad_discovery_scan(const char *failed_url, char *out_url, size_t out_s
         return false;
     }
 
+    s_probe_port = probe_port_from_url(failed_url);
+
     uint32_t persisted_ip = 0;
     bool have_persisted = parse_ipv4_from_url(failed_url, &persisted_ip) &&
                            strcmp(failed_url, DIAL_PAD_DEFAULT_BASE_URL) != 0;
@@ -473,7 +500,7 @@ bool dial_pad_discovery_scan(const char *failed_url, char *out_url, size_t out_s
     esp_log_level_t saved_levels[QUIET_TAGS_N];
     quiet_http_logs(saved_levels);
 
-    ESP_LOGI(TAG, "scan: %d candidates, pass 1 (%dms)", n, TIMEOUT_PASS1_MS);
+    ESP_LOGI(TAG, "scan: %d candidates on port %d, pass 1 (%dms)", n, s_probe_port, TIMEOUT_PASS1_MS);
     uint32_t found_ip;
     bool found = run_pass(s_candidates, n, TIMEOUT_PASS1_MS, "Looking for your Somnus pad...", &found_ip);
     if (!found) {
