@@ -22,7 +22,10 @@ Add the new section in the same commit that bumps `PROJECT_VER`.
 Releases marked **(beta)** are prereleases, visible only to dials with
 "Beta builds" turned on.
 
-## 1.0.5-beta.1 — 2026-12-01 (beta)
+## 1.0.5 — 2026-12-08
+
+This release brings everything from the 1.0.5 beta to dials on stable
+updates.
 
 Switching Settings › Bed Mode to Dual Sides now asks you to confirm first.
 Dual Sides must match the pad's setting in the Somnus app: on a pad set to
